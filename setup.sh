@@ -12,8 +12,8 @@
 
 set -euo pipefail
 
-SRC="$(cd "$(dirname "$0")" && pwd)"
-DST="$(pwd)"
+SRC="$(cd "$(dirname "$0")" && pwd -P)"
+DST="$(pwd -P)"
 
 if [[ "$SRC" == "$DST" ]]; then
   echo "[err] 請在目標專案目錄執行，不要在 kickstarter 本身執行" >&2

@@ -37,8 +37,9 @@ bash /mnt/d/Coding/Project/kickstarter/setup.sh
 cp /mnt/d/Coding/Project/kickstarter/CLAUDE.md ./CLAUDE.md
 cp -r /mnt/d/Coding/Project/kickstarter/.claude ./
 cp -r /mnt/d/Coding/Project/kickstarter/openspec ./
-mkdir -p ~/.config/caveman
-echo '{"defaultMode": "wenyan"}' > ~/.config/caveman/config.json
+CAVEMAN_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/caveman"
+mkdir -p "$CAVEMAN_DIR"
+echo '{"defaultMode": "wenyan"}' > "$CAVEMAN_DIR/config.json"
 ```
 
 ## 核心內容摘要

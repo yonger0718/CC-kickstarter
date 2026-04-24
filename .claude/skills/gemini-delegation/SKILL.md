@@ -71,11 +71,16 @@ Gemini Pro 配額易觸 429（`RESOURCE_EXHAUSTED`、`quota`、`rate limit` 等�
 **自動偵測 + 切換範本（大任務）：**
 
 ```bash
+# 注意：若呼叫方已 set -e / pipefail，pipeline 中的非零退出（含 429）會立即中止腳本，
+# 使 grep 永遠不跑。範本以 `|| true` 吞 pipeline 退出碼，交由後續 grep 判定；
+# 並暫時解除 pipefail，避免 tee 的 SIGPIPE 影響判斷。
 OUT=/tmp/gemini-delegation-$$.out
-gemini -p "<prompt>" -m gemini-3.1-pro-preview --approval-mode=yolo 2>&1 | tee "$OUT"
+set +o pipefail 2>/dev/null || true
+
+gemini -p "<prompt>" -m gemini-3.1-pro-preview --approval-mode=yolo 2>&1 | tee "$OUT" || true
 if grep -qE "429|RESOURCE_EXHAUSTED|quota|rate limit" "$OUT"; then
   echo "[fallback] Gemini Pro 429 → 切 Copilot GPT-5.4"
-  copilot -p "<prompt>" --model gpt-5.4 --autopilot --allow-all -s 2>&1 | tee "$OUT"
+  copilot -p "<prompt>" --model gpt-5.4 --autopilot --allow-all -s 2>&1 | tee "$OUT" || true
   if grep -qE "429|quota|rate limit|unavailable" "$OUT"; then
     echo "[fallback] Copilot 亦失敗 → 降級 Gemini Flash"
     gemini -p "<prompt>" -m gemini-3-flash-preview --approval-mode=yolo

@@ -44,7 +44,7 @@ openspec/
 - 每個 change 的 delta spec archive 前必須 sync 到 `openspec/specs/`
 - 多獨立任務優先 `superpowers:dispatching-parallel-agents` 並行
 - 實作完成前呼叫 `superpowers:verification-before-completion` 確認驗證通過
-- **`opsx:apply` 實作必須委派 Copilot CLI 或 Gemini CLI，Claude 只拆解 tasks、撰寫 prompt、review 輸出**
+- **`opsx:apply` 實作必須委派 Copilot CLI（中層主力）或 Gemini CLI（大／小層主力），Claude 只拆解 tasks、撰寫 prompt、review 輸出**——層級判準詳見下方路由表
 
 ### 委派實作策略（Claude 不自行實作）
 
