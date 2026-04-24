@@ -1,14 +1,19 @@
-# Kickstarter — Claude Code 專案通用起點
+# Kickstarter — Claude / Copilot / Gemini / Codex 專案起點
 
-每個新專案共用的 Claude Code 規則、委派策略、OpenSpec 骨架與 Caveman Wenyan 預設模式。
+新專案共用之 agent 規則入口、OpenSpec 骨架、local skills、Caveman Wenyan 預設模式。重點非語言樣板，乃先接 **OpenSpec / caveman / agent instructions**。
 
 ## 內容
 
 ```
 kickstarter/
-├── CLAUDE.md                               # 通用工作規則範本（複製後補 TODO 節）
+├── CLAUDE.md                               # Claude Code 規則入口
+├── AGENTS.md                               # Copilot / Codex 規則入口
+├── GEMINI.md                               # Gemini 規則入口
 ├── README.md                               # 本檔
 ├── setup.sh                                # 一鍵套用至新專案
+├── .agents/
+│   └── skills/                             # local skills（含 caveman 系列）
+├── skills-lock.json                        # local skills 鎖定資訊
 ├── .claude/
 │   ├── settings.json                       # team-shared permission allowlist（個人 override 另存 settings.local.json）
 │   └── skills/
@@ -28,19 +33,34 @@ bash /mnt/d/Coding/Project/kickstarter/setup.sh
 
 動作：
 
-1. 複製 `CLAUDE.md` / `.claude/` / `openspec/` 骨架（已存在則跳過）
-2. 寫 `~/.config/caveman/config.json`（`defaultMode: "wenyan"`）以啟全局 Caveman Wenyan 預設模式
+1. 複製 `CLAUDE.md` / `AGENTS.md` / `GEMINI.md`
+2. 複製 `.claude/` / `.agents/` / `skills-lock.json` / `openspec/`
+3. 寫 `~/.config/caveman/config.json`（`defaultMode: "wenyan"`）啟全局 Caveman Wenyan 預設模式
 
 ## 手動套用（不跑 setup.sh）
 
 ```bash
 cp /mnt/d/Coding/Project/kickstarter/CLAUDE.md ./CLAUDE.md
+cp /mnt/d/Coding/Project/kickstarter/AGENTS.md ./AGENTS.md
+cp /mnt/d/Coding/Project/kickstarter/GEMINI.md ./GEMINI.md
 cp -r /mnt/d/Coding/Project/kickstarter/.claude ./
+cp -r /mnt/d/Coding/Project/kickstarter/.agents ./
+cp /mnt/d/Coding/Project/kickstarter/skills-lock.json ./skills-lock.json
 cp -r /mnt/d/Coding/Project/kickstarter/openspec ./
 CAVEMAN_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/caveman"
 mkdir -p "$CAVEMAN_DIR"
 echo '{"defaultMode": "wenyan"}' > "$CAVEMAN_DIR/config.json"
 ```
+
+## 各 agent 對應入口
+
+| Agent | 入口檔 |
+|---|---|
+| Claude Code | `CLAUDE.md` |
+| GitHub Copilot / Codex | `AGENTS.md` |
+| Gemini CLI | `GEMINI.md` |
+
+`AGENTS.md` / `GEMINI.md` 僅載最小必要：**Skills 使用順序、OpenSpec 工作流、caveman / local skills 說明、繁中回覆規則**。
 
 ## 核心內容摘要
 
@@ -52,7 +72,7 @@ echo '{"defaultMode": "wenyan"}' > "$CAVEMAN_DIR/config.json"
 | 中 | `copilot --model gpt-5.4` | `gemini -m gemini-3.1-pro-preview` | `copilot --model claude-sonnet-4.6` |
 | 小 | `gemini -m gemini-3-flash-preview` | `copilot --model claude-sonnet-4.6` | Claude 自為 |
 
-Gemini Pro 易 429 → 自動切 Copilot GPT-5.4（跨家族），詳見 `gemini-delegation` skill Step 3b。
+Gemini Pro 易 429 → 自動切 Copilot GPT-5.4（跨家族），詳 `gemini-delegation` skill Step 3b。
 
 ### OpenSpec 流程
 
@@ -60,19 +80,21 @@ Gemini Pro 易 429 → 自動切 Copilot GPT-5.4（跨家族），詳見 `gemini
 opsx:ff → artifacts → 委派 Copilot/Gemini 實作 → opsx:verify → opsx:archive
 ```
 
-### Caveman Wenyan
+### Caveman Wenyan / Local skills
 
-setup.sh 寫入 `~/.config/caveman/config.json`：
+setup.sh 寫 `~/.config/caveman/config.json`：
 
 ```json
 {"defaultMode": "wenyan"}
 ```
 
-session 啟動時 caveman plugin 讀此 config，自動進 wenyan 模式。切換：`/caveman lite|full|ultra|wenyan-lite|wenyan-ultra`。關閉：`stop caveman`。
+session 啟動，caveman plugin 讀此 config，自動入 wenyan。切換：`/caveman lite|full|ultra|wenyan-lite|wenyan-ultra`。關：`stop caveman`。
+
+另，repo 內 `.agents/skills/` 與 `skills-lock.json` 存 local skills（現含 caveman 系列），Copilot / Gemini / Codex 共用同組 skill。
 
 ## 填 TODO
 
-複製完 `CLAUDE.md` 至新專案後，補以下節：
+複 agent 入口檔（`CLAUDE.md` / `AGENTS.md` / `GEMINI.md`）至新專案後，補下列：
 
 - **專案概述**：目標、核心問題、產出物
 - **技術棧**：語言、框架、函式庫
@@ -83,7 +105,7 @@ session 啟動時 caveman plugin 讀此 config，自動進 wenyan 模式。切�
 
 ## 維護
 
-本範本更新後（例如 Copilot model 列表變、Gemini 版本升級），編輯此目錄再 commit。既有專案不會自動同步——需人工 diff。
+本範本更新後（如 OpenSpec 命令、Copilot/Gemini skill 用法、caveman skill 清單變動），編此目錄再 commit。既有專案不自動同步——須人工 diff。
 
 ## 依賴
 

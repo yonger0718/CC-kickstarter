@@ -5,8 +5,8 @@
 #   bash /path/to/kickstarter/setup.sh
 #
 # 動作：
-#   1. 複製 CLAUDE.md 範本（已存在則跳過，避免覆寫）
-#   2. 複製 .claude/ skills 與 settings.local.json
+#   1. 複製 CLAUDE.md / AGENTS.md / GEMINI.md 範本（已存在則跳過）
+#   2. 複製 .claude/、.agents/、skills-lock.json
 #   3. 建 openspec/ 目錄骨架
 #   4. 啟用 user-global Caveman wenyan 預設模式（~/.config/caveman/config.json）
 
@@ -35,9 +35,13 @@ copy_if_absent() {
 }
 
 copy_if_absent "CLAUDE.md"
+copy_if_absent "AGENTS.md"
+copy_if_absent "GEMINI.md"
 copy_if_absent ".claude/skills/gemini-delegation"
 copy_if_absent ".claude/skills/copilot-delegation"
 copy_if_absent ".claude/settings.json"
+copy_if_absent ".agents"
+copy_if_absent "skills-lock.json"
 copy_if_absent "openspec/changes/archive/.gitkeep"
 copy_if_absent "openspec/specs/.gitkeep"
 
@@ -58,6 +62,6 @@ fi
 
 echo ""
 echo "[done] 設定完成。下一步："
-echo "  1. 編輯 CLAUDE.md 填入專案概述／技術棧／目錄結構／常用指令"
-echo "  2. 若要啟用 OpenSpec，執行：openspec init"
-echo "  3. 重啟 Claude Code，驗證 SessionStart hook 顯示 'wenyan'"
+echo "  1. 依使用 agent 編輯 CLAUDE.md / AGENTS.md / GEMINI.md"
+echo "  2. 若要啟用 OpenSpec，開始在 openspec/changes/ 建 change"
+echo "  3. 若有 Caveman，確認 ~/.config/caveman/config.json 的 defaultMode"
