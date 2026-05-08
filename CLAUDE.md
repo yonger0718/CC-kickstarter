@@ -44,7 +44,7 @@ openspec/
 - 每個 change 的 delta spec archive 前必須 sync 到 `openspec/specs/`
 - 多獨立任務優先 `superpowers:dispatching-parallel-agents` 並行
 - 實作完成前呼叫 `superpowers:verification-before-completion` 確認驗證通過
-- **`opsx:apply` 實作必須委派 Copilot CLI（中層主力）或 Gemini CLI（大／小層主力），Claude 只拆解 tasks、撰寫 prompt、review 輸出**——層級判準詳見下方路由表
+- **`opsx:apply` 實作必須委派 Codex CLI（中層主力）或 Gemini CLI（大／小層主力），Claude 只拆解 tasks、撰寫 prompt、review 輸出**——層級判準詳見下方路由表
 
 ### 委派實作策略（Claude 不自行實作）
 
@@ -54,21 +54,22 @@ openspec/
 
 | 層級 | 判準 | 通道 A（主） | 通道 B（同層 fallback） | 通道 C（降級） |
 |---|---|---|---|---|
-| **大** | 複雜推理、多檔協調、架構設計、新模組 | `gemini -m gemini-3.1-pro-preview` | `copilot --model gpt-5.4` | `gemini -m gemini-3-flash-preview` |
-| **中** | feature impl、refactor、artifact 產出 | `copilot --model gpt-5.4` | `gemini -m gemini-3.1-pro-preview` | `copilot --model claude-sonnet-4.6` |
-| **小** | test、script、docstring、型別、樣板 | `gemini -m gemini-3-flash-preview` | `copilot --model claude-sonnet-4.6` | Claude 自為 |
+| **大** | 複雜推理、多檔協調、架構設計、新模組 | `gemini -m gemini-3.1-pro-preview` | `codex exec`（gpt-5.5 + effort high） | `gemini -m gemini-3-flash-preview` |
+| **中** | feature impl、refactor、artifact 產出 | `codex exec`（gpt-5.5 + effort high） | `gemini -m gemini-3.1-pro-preview` | `codex exec -c model_reasoning_effort=medium` |
+| **小** | test、script、docstring、型別、樣板 | `gemini -m gemini-3-flash-preview` | `codex exec -c model_reasoning_effort=low` | Claude 自為 |
 
 #### Fallback 鏈規則
 
-- **429 / 配額耗盡自動切換**：Gemini Pro 易觸 `RESOURCE_EXHAUSTED`，須偵測訊息後自動切通道 B，不人工介入。範本詳見 `gemini-delegation` skill 的 Step 3b。
-- **Copilot 不支援 Gemini 系列**：Copilot 可用 model 僅 GPT / Claude 家族（2026-04 實測），故 Gemini 通道 fallback 必跨家族（至 Copilot 側的 GPT-5.4 或 Claude Sonnet 4.6）。
+- **429 / 配額耗盡自動切換**：Gemini Pro 易觸 `RESOURCE_EXHAUSTED`，須偵測訊息後自動切通道 B，不人工介入。範本詳見 `codex-delegation` skill 的 Step 3b。Codex 觸發詞：`usage_limit|rate_limit|429|quota`。
+- **Codex 內部 effort 退階**：Codex 預設 `gpt-5.5` + `effort high`（建議寫入 `~/.codex/config.toml`）；同層 fallback 走 `effort medium`，最末降級 `effort low`，model 統一 `gpt-5.5`，無需跨家族。`effort=minimal` 與 codex 內建 `image_gen`/`web_search` tool 衝突（會 400），禁用；ChatGPT 帳戶不支援 `gpt-5.3-codex-spark` model（須 OpenAI API key 帳戶才可用）。
 - **Claude 自為為末策**：僅小任務降級時允許，大／中任務 fallback 鏈皆不含 Claude 實作。
+- **Trust 與 sandbox**：將工作根目錄加入 `~/.codex/config.toml` 的 `[projects."<abs-path>"] trust_level = "trusted"`；Bash 一次性呼叫顯式加 `--dangerously-bypass-approvals-and-sandbox` 確保 yolo 行為穩定。
 
 #### 委派 skill 對照
 
 | 主 agent | 對應 skill |
 |---|---|
-| Copilot CLI（GPT-5.4 / Claude-Sonnet-4.6） | `copilot-delegation` |
+| Codex CLI（gpt-5.5；effort high/medium/low 退階） | `codex-delegation` |
 | Gemini CLI（Pro / Flash） | `gemini-delegation` |
 
 #### 完整流程
@@ -87,7 +88,7 @@ Claude: opsx:archive
 |---|---|
 | 開始新功能或建立元件 | `superpowers:brainstorming` → `opsx:new` |
 | 快速建立所有 artifacts | `opsx:ff` 或 `opsx:propose` |
-| 依 tasks 委派實作（中層主力） | `copilot-delegation` |
+| 依 tasks 委派實作（中層主力） | `codex-delegation` |
 | 依 tasks 委派實作（大／小層主力） | `gemini-delegation` |
 | 驗證實作完整性 | `opsx:verify` |
 | 歸檔已完成 change | `opsx:archive` |

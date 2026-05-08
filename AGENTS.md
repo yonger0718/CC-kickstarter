@@ -1,6 +1,6 @@
 # AGENTS.md
 
-供 **GitHub Copilot / Codex / 其他讀 `AGENTS.md` 之 agent** 用，專案通用規則。
+供 **OpenAI Codex / 其他讀 `AGENTS.md` 之 agent** 用，專案通用規則。
 
 ## Skills 與 OpenSpec
 
@@ -8,7 +8,7 @@
 
 ### 每次對話開始
 
-- 以 `skill` tool 載 `using-superpowers`（Copilot CLI 語法）
+- 以 `skill` tool 載 `using-superpowers`（Codex CLI 語法）
 - 1% 機率 skill 適用，即先用
 
 ### 新功能／修改

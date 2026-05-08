@@ -56,17 +56,17 @@ gemini -p "<prompt>" -m gemini-3-flash-preview --approval-mode=yolo
 
 ### Step 3b：429 / 配額耗盡 fallback
 
-Gemini Pro 配額易觸 429（`RESOURCE_EXHAUSTED`、`quota`、`rate limit` 等訊息）。遇之即切 Copilot 通道，不人工介入。
+Gemini Pro 配額易觸 429（`RESOURCE_EXHAUSTED`、`quota`、`rate limit` 等訊息）。遇之即切 Codex 通道，不人工介入。
 
 **三層 fallback 鏈：**
 
 | 層級 | 通道 A（主） | 通道 B（同層 fallback） | 通道 C（降級） |
 |---|---|---|---|
-| 大／複雜推理 | `gemini -m gemini-3.1-pro-preview` | `copilot --model gpt-5.4` | `gemini -m gemini-3-flash-preview` |
-| 中／implementation | `copilot --model gpt-5.4`（詳見 `copilot-delegation`） | `gemini -m gemini-3.1-pro-preview` | `copilot --model claude-sonnet-4.6` |
-| 小／樣板 | `gemini -m gemini-3-flash-preview` | `copilot --model claude-sonnet-4.6` | 直 Claude 自為 |
+| 大／複雜推理 | `gemini -m gemini-3.1-pro-preview` | `codex exec`（gpt-5.5 + effort high） | `gemini -m gemini-3-flash-preview` |
+| 中／implementation | `codex exec`（gpt-5.5 + effort high；詳見 `codex-delegation`） | `gemini -m gemini-3.1-pro-preview` | `codex exec -c model_reasoning_effort=medium` |
+| 小／樣板 | `gemini -m gemini-3-flash-preview` | `codex exec -c model_reasoning_effort=low` | 直 Claude 自為 |
 
-**Copilot CLI 已知限制：** 不支援 Gemini 系列 model ID，僅 GPT / Claude 家族。故 Gemini 通道 fallback 必跨家族。
+**Codex CLI 注意：** model 用 `-m`，effort 用 `-c model_reasoning_effort=high|medium|low`（非 flag）。`--dangerously-bypass-approvals-and-sandbox` 對應 Copilot 時代的 `--autopilot --allow-all`。新工作目錄須加入 `~/.codex/config.toml` 的 `[projects."<abs-path>"] trust_level = "trusted"`。
 
 **自動偵測 + 切換範本（大任務）：**
 
@@ -75,20 +75,22 @@ Gemini Pro 配額易觸 429（`RESOURCE_EXHAUSTED`、`quota`、`rate limit` 等�
 # 使 grep 永遠不跑。範本以 `|| true` 吞 pipeline 退出碼，交由後續 grep 判定；
 # 並暫時解除 pipefail，避免 tee 的 SIGPIPE 影響判斷。
 OUT=/tmp/gemini-delegation-$$.out
+LAST=/tmp/codex-last-$$.txt
 set +o pipefail 2>/dev/null || true
 
 gemini -p "<prompt>" -m gemini-3.1-pro-preview --approval-mode=yolo 2>&1 | tee "$OUT" || true
-if grep -qE "429|RESOURCE_EXHAUSTED|quota|rate limit" "$OUT"; then
-  echo "[fallback] Gemini Pro 429 → 切 Copilot GPT-5.4"
-  copilot -p "<prompt>" --model gpt-5.4 --autopilot --allow-all -s 2>&1 | tee "$OUT" || true
-  if grep -qE "429|quota|rate limit|unavailable" "$OUT"; then
-    echo "[fallback] Copilot 亦失敗 → 降級 Gemini Flash"
+if grep -qiE "429|RESOURCE_EXHAUSTED|quota|rate limit" "$OUT"; then
+  echo "[fallback] Gemini Pro 429 → 切 Codex gpt-5.5"
+  codex exec --dangerously-bypass-approvals-and-sandbox \
+    -C "$PWD" -o "$LAST" "<prompt>" 2>&1 | tee "$OUT" || true
+  if grep -qiE "usage_limit|rate_limit|429|quota|unavailable" "$OUT"; then
+    echo "[fallback] Codex 亦失敗 → 降級 Gemini Flash"
     gemini -p "<prompt>" -m gemini-3-flash-preview --approval-mode=yolo
   fi
 fi
 ```
 
-**Model ID 正確性：** Copilot 支援之 model 列表（2026-04 實測）：`gpt-5.4`, `gpt-5.3-codex`, `gpt-5.2`, `gpt-5.4-mini`, `gpt-5-mini`, `gpt-4.1`, `claude-sonnet-4.6`, `claude-sonnet-4.5`, `claude-haiku-4.5`, `claude-sonnet-4`。若 `--model` 指定不存在者，Copilot 自動 fallback 至預設（`gpt-5.4`）。
+**Codex 模型／effort 限制（0.129.0，2026-05-08 實測）：** ChatGPT 帳戶可用 `gpt-5.5`（預設）、`gpt-5.4`、`*-mini`；**不**支援 `gpt-5.3-codex-spark`（須 OpenAI API key 帳戶）。effort `minimal` 與內建 `image_gen`/`web_search` tools 衝突（400），禁用；建議走 `high → medium → low`。
 
 ### Step 4：Review + 整合 / 再分派
 

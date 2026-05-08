@@ -1,4 +1,4 @@
-# Kickstarter — Claude / Copilot / Gemini / Codex 專案起點
+# Kickstarter — Claude / Codex / Gemini 專案起點
 
 新專案共用之 agent 規則入口、OpenSpec 骨架、local skills、Caveman Wenyan 預設模式。重點非語言樣板，乃先接 **OpenSpec / caveman / agent instructions**。
 
@@ -7,7 +7,7 @@
 ```
 kickstarter/
 ├── CLAUDE.md                               # Claude Code 規則入口
-├── AGENTS.md                               # Copilot / Codex 規則入口
+├── AGENTS.md                               # Codex 規則入口
 ├── GEMINI.md                               # Gemini 規則入口
 ├── README.md                               # 本檔
 ├── setup.sh                                # 一鍵套用至新專案
@@ -18,7 +18,7 @@ kickstarter/
 │   ├── settings.json                       # team-shared permission allowlist（個人 override 另存 settings.local.json）
 │   └── skills/
 │       ├── gemini-delegation/SKILL.md      # Gemini CLI 委派協議（含 429 fallback）
-│       └── copilot-delegation/SKILL.md     # Copilot CLI 委派協議
+│       └── codex-delegation/SKILL.md       # Codex CLI 委派協議（codex exec one-shot）
 └── openspec/
     ├── changes/archive/.gitkeep
     └── specs/.gitkeep
@@ -57,7 +57,7 @@ echo '{"defaultMode": "wenyan"}' > "$CAVEMAN_DIR/config.json"
 | Agent | 入口檔 |
 |---|---|
 | Claude Code | `CLAUDE.md` |
-| GitHub Copilot / Codex | `AGENTS.md` |
+| OpenAI Codex | `AGENTS.md` |
 | Gemini CLI | `GEMINI.md` |
 
 `AGENTS.md` / `GEMINI.md` 僅載最小必要：**Skills 使用順序、OpenSpec 工作流、caveman / local skills 說明、繁中回覆規則**。
@@ -68,16 +68,16 @@ echo '{"defaultMode": "wenyan"}' > "$CAVEMAN_DIR/config.json"
 
 | 層級 | 通道 A（主） | 通道 B（fallback） | 通道 C（降級） |
 |---|---|---|---|
-| 大 | `gemini -m gemini-3.1-pro-preview` | `copilot --model gpt-5.4` | `gemini -m gemini-3-flash-preview` |
-| 中 | `copilot --model gpt-5.4` | `gemini -m gemini-3.1-pro-preview` | `copilot --model claude-sonnet-4.6` |
-| 小 | `gemini -m gemini-3-flash-preview` | `copilot --model claude-sonnet-4.6` | Claude 自為 |
+| 大 | `gemini -m gemini-3.1-pro-preview` | `codex exec`（gpt-5.5 + effort high） | `gemini -m gemini-3-flash-preview` |
+| 中 | `codex exec`（gpt-5.5 + effort high） | `gemini -m gemini-3.1-pro-preview` | `codex exec -c model_reasoning_effort=medium` |
+| 小 | `gemini -m gemini-3-flash-preview` | `codex exec -c model_reasoning_effort=low` | Claude 自為 |
 
-Gemini Pro 易 429 → 自動切 Copilot GPT-5.4（跨家族），詳 `gemini-delegation` skill Step 3b。
+Gemini Pro 易 429 → 自動切 Codex（gpt-5.5 / effort high），詳 `codex-delegation` skill Step 3b。Codex 觸發詞：`usage_limit|rate_limit|429|quota`。
 
 ### OpenSpec 流程
 
 ```
-opsx:ff → artifacts → 委派 Copilot/Gemini 實作 → opsx:verify → opsx:archive
+opsx:ff → artifacts → 委派 Codex/Gemini 實作 → opsx:verify → opsx:archive
 ```
 
 ### Caveman Wenyan / Local skills
@@ -90,7 +90,7 @@ setup.sh 寫 `~/.config/caveman/config.json`：
 
 session 啟動，caveman plugin 讀此 config，自動入 wenyan。切換：`/caveman lite|full|ultra|wenyan-lite|wenyan-ultra`。關：`stop caveman`。
 
-另，repo 內 `.agents/skills/` 與 `skills-lock.json` 存 local skills（現含 caveman 系列），Copilot / Gemini / Codex 共用同組 skill。
+另，repo 內 `.agents/skills/` 與 `skills-lock.json` 存 local skills（現含 caveman 系列），Claude / Codex / Gemini 共用同組 skill。
 
 ## 填 TODO
 
@@ -105,11 +105,11 @@ session 啟動，caveman plugin 讀此 config，自動入 wenyan。切換：`/ca
 
 ## 維護
 
-本範本更新後（如 OpenSpec 命令、Copilot/Gemini skill 用法、caveman skill 清單變動），編此目錄再 commit。既有專案不自動同步——須人工 diff。
+本範本更新後（如 OpenSpec 命令、Codex/Gemini skill 用法、caveman skill 清單變動），編此目錄再 commit。既有專案不自動同步——須人工 diff。
 
 ## 依賴
 
 - Claude Code CLI（含 `caveman` plugin）
 - Gemini CLI (`gemini`)
-- GitHub Copilot CLI (`copilot`)
+- OpenAI Codex CLI (`codex`，0.129+)
 - OpenSpec CLI (`openspec`，選用)

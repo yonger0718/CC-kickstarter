@@ -9,7 +9,7 @@
       "Bash(git worktree:*)",
       "Bash(ls:*)",
       "Bash(gemini:*)",
-      "Bash(copilot:*)",
+      "Bash(codex:*)",
       "Bash(openspec init:*)",
       "Bash(openspec new:*)",
       "Bash(openspec list:*)",
